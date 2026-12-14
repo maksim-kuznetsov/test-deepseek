@@ -44,8 +44,7 @@ public sealed record RuleDescriptor
             ? Array.Empty<string>()
             : Array.AsReadOnly(
                 conflictsWith
-                    .Where(conflict => !string.IsNullOrWhiteSpace(conflict))
-                    .Select(conflict => conflict.Trim())
+                    .Select(conflict => string.IsNullOrWhiteSpace(conflict) ? string.Empty : conflict.Trim())
                     .Distinct(StringComparer.Ordinal)
                     .ToArray());
         Enabled = enabled;

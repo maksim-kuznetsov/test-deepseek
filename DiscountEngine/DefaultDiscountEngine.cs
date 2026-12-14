@@ -72,12 +72,28 @@ public sealed class DefaultDiscountEngine : IDiscountEngine
             descriptorById[descriptor.RuleId] = descriptor;
         }
 
-        var orderedRules = snapshot.Rules
-            .OrderBy(descriptor => descriptor.RuleId, StringComparer.Ordinal)
-            .Select(descriptor => (Descriptor: descriptor, Rule: _registry.CreateRule(descriptor)))
-            .ToList();
-
         var rejections = new Dictionary<string, string>(StringComparer.Ordinal);
+        var orderedRules = new List<(RuleDescriptor Descriptor, IDiscountRule Rule)>();
+
+        foreach (var descriptor in snapshot.Rules.OrderBy(
+                     descriptor => descriptor.RuleId,
+                     StringComparer.Ordinal))
+        {
+            if (!_registry.TryGetFactory(descriptor.TypeKey, out _))
+            {
+                Reject(
+                    rejections,
+                    diagnostics,
+                    descriptor.RuleId,
+                    RejectionReasons.UnknownRuleType,
+                    DiagnosticCodes.UnknownRuleType,
+                    $"Rule '{descriptor.RuleId}' has unknown type '{descriptor.TypeKey}'.");
+                continue;
+            }
+
+            orderedRules.Add((descriptor, _registry.CreateRule(descriptor)));
+        }
+
         var candidates = new List<RuleCandidate>();
 
         foreach (var entry in orderedRules)
